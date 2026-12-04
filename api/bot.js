@@ -1,3 +1,4 @@
+```javascript
 // ============================================================
 // RYZE Coin Claim Telegram Bot - Vercel Serverless (Zero Dependencies)
 // File path in GitHub repo: api/bot.js
@@ -383,29 +384,63 @@ async function claimJackpotBurst(gHeaders, ruleName, defaultType, defaultCoins, 
   const orgId = String(sw.orgId ?? 214);
   const activityType = Number(w.type ?? sw.type ?? defaultType);
 
-  const runOne = async (idx) => {
-    const dispRes = await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/displayed", {
-      headers: gHeaders, body: { templateId, ruleId, offerId, type: activityType }
-    });
-    const txnId = dispRes?.UserTransaction?.id || "";
+  // ধাপ ১: সবগুলো displayed একসাথে ফায়ার
+  const dispResults = await Promise.allSettled(
+    Array.from({ length: burstCount }, () =>
+      apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/displayed", {
+        headers: gHeaders,
+        body: { templateId, ruleId, offerId, type: activityType }
+      })
+    )
+  );
 
-    await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/played", {
-      headers: gHeaders, body: { templateId, ruleId, offerId, type: activityType, id: txnId }
-    });
+  const txnIds = [];
+  dispResults.forEach((r, i) => {
+    if (r.status === "fulfilled" && r.value?.UserTransaction?.id) {
+      txnIds.push(r.value.UserTransaction.id);
+    } else {
+      logs.push("• " + (ruleName) + " displayed #" + (i + 1) + ": ERR | " + (r.reason?.message || "No txnId"));
+    }
+  });
 
-    const wonRes = await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/rewardwon", {
-      headers: gHeaders,
-      body: { id: txnId, offerId, orgId, ruleId, templateId, type: activityType, text: "win", winStatus: true, rewardType, voucher: "", coins, points: 0 }
-    });
-    return { idx, coins, wonRes };
-  };
+  if (txnIds.length === 0) return 0;
 
-  const results = await Promise.allSettled(Array.from({ length: burstCount }, (_, i) => runOne(i + 1)));
-  let wonTotal = 0;
-  results.forEach((r, i) => {
+  // ধাপ ২: rewardwon-এ যাওয়ার আগেই সবগুলো played একসাথে ফায়ার
+  const playedResults = await Promise.allSettled(
+    txnIds.map((txnId) =>
+      apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/played", {
+        headers: gHeaders,
+        body: { templateId, ruleId, offerId, type: activityType, id: txnId }
+      })
+    )
+  );
+
+  const readyTxnIds = [];
+  playedResults.forEach((r, i) => {
     if (r.status === "fulfilled") {
-      wonTotal += r.value.coins;
-      logs.push("• " + (ruleName) + " #" + (i + 1) + ": OK (+" + (r.value.coins) + ") | " + (r.value.wonRes?.message || "Success"));
+      readyTxnIds.push(txnIds[i]);
+    } else {
+      logs.push("• " + (ruleName) + " played #" + (i + 1) + ": ERR | " + (r.reason?.message || "Failed"));
+    }
+  });
+
+  if (readyTxnIds.length === 0) return 0;
+
+  // ধাপ ৩: সবগুলো rewardwon একদম একই মিলিসেকেন্ডে ফায়ার
+  const wonResults = await Promise.allSettled(
+    readyTxnIds.map((txnId) =>
+      apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/rewardwon", {
+        headers: gHeaders,
+        body: { id: txnId, offerId, orgId, ruleId, templateId, type: activityType, text: "win", winStatus: true, rewardType, voucher: "", coins, points: 0 }
+      })
+    )
+  );
+
+  let wonTotal = 0;
+  wonResults.forEach((r, i) => {
+    if (r.status === "fulfilled") {
+      wonTotal += coins;
+      logs.push("• " + (ruleName) + " #" + (i + 1) + ": OK (+" + (coins) + ") | " + (r.value?.message || "Success"));
     } else {
       logs.push("• " + (ruleName) + " #" + (i + 1) + ": ERR | " + (r.reason?.message || "Failed"));
     }
@@ -876,3 +911,4 @@ module.exports = async (req, res) => {
 
   return res.status(200).send("RYZE Telegram Bot (Vercel) is running.");
 };
+```
