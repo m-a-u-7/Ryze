@@ -1,3 +1,4 @@
+```javascript
 // ============================================================
 // RYZE Coin Claim Telegram Bot - Vercel Serverless (Zero Dependencies)
 // File path in GitHub repo: api/bot.js
@@ -282,21 +283,47 @@ function formatDashboardText(sess, points) {
 // ============================================================
 async function fetchAccountBalanceAndRules(acc) {
   const authHeaders = { Authorization: "Bearer " + (acc.access_token) };
-  const [loyaltyRes, tokenRes, checkinRes] = await Promise.all([
+  const results = await Promise.allSettled([
     apiRequest("GET", (RYZE_BASE) + "/api/v1/loyalty/profile", { headers: authHeaders }),
     apiRequest("GET", (RYZE_BASE) + "/api/v1/tps/partner-tokens/onmobile-gamification", { headers: authHeaders }),
     apiRequest("GET", (RYZE_BASE) + "/api/v1/campaigns/daily-checkin-gamification", { headers: authHeaders })
   ]);
 
-  acc.gamize_token = tokenRes?.data?.token || acc.gamize_token || "";
-  const dg = checkinRes?.data?.daily_games_data || {};
-  const mg = checkinRes?.data?.milestone_game_data || {};
-  acc.slot_rule = mg.rule_name || "Slot150K";
-  acc.checkin_rule = dg.rule_name || "Jackpot15K";
+  const [loyR, tokR, chkR] = results;
 
-  const pts = Number(loyaltyRes?.data?.available_point || 0);
-  acc.last_points = pts;
-  return pts;
+  // সবগুলো 401 হলে তবেই সেশন মেয়াদ শেষ ধরবে
+  if (results.every(r => r.status === "rejected" && r.reason?.status === 401)) {
+    throw loyR.reason;
+  }
+
+  const loyaltyRes = loyR.status === "fulfilled" ? loyR.value : null;
+  const tokenRes = tokR.status === "fulfilled" ? tokR.value : null;
+  const checkinRes = chkR.status === "fulfilled" ? chkR.value : null;
+
+  if (tokenRes?.data?.token) {
+    acc.gamize_token = tokenRes.data.token;
+  }
+  if (checkinRes?.data) {
+    const dg = checkinRes.data.daily_games_data || {};
+    const mg = checkinRes.data.milestone_game_data || {};
+    acc.slot_rule = mg.rule_name || acc.slot_rule || "Slot150K";
+    acc.checkin_rule = dg.rule_name || acc.checkin_rule || "Jackpot15K";
+  }
+
+  if (loyaltyRes?.data && loyaltyRes.data.available_point !== undefined) {
+    const pts = Number(loyaltyRes.data.available_point);
+    acc.last_points = pts;
+    return pts;
+  }
+
+  // loyalty/profile 500 দিলে পুরো বট ক্র্যাশ না করে আগের সেভ করা পয়েন্ট দেখাবে
+  if (acc.last_points !== undefined) {
+    return acc.last_points;
+  }
+  if (loyR.status === "rejected" && tokR.status === "rejected") {
+    throw loyR.reason;
+  }
+  return 0;
 }
 
 async function claimSingleRule(gHeaders, ruleName, defaultType, defaultCoins, logs) {
@@ -850,3 +877,4 @@ module.exports = async (req, res) => {
 
   return res.status(200).send("RYZE Telegram Bot (Vercel) is running.");
 };
+```
