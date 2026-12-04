@@ -30,7 +30,7 @@ async function redisCmd(env, ...args) {
   const resp = await fetch(url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token}`,
+      Authorization: "Bearer " + (token),
       "Content-Type": "application/json"
     },
     body: JSON.stringify(args)
@@ -55,7 +55,7 @@ function defaultSession() {
 }
 
 async function getSession(env, chatId) {
-  const raw = await redisCmd(env, "GET", `sess:${chatId}`);
+  const raw = await redisCmd(env, "GET", "sess:" + (chatId));
   if (!raw) return defaultSession();
   try {
     return { ...defaultSession(), ...JSON.parse(raw) };
@@ -65,16 +65,16 @@ async function getSession(env, chatId) {
 }
 
 async function saveSession(env, chatId, sess) {
-  await redisCmd(env, "SET", `sess:${chatId}`, JSON.stringify(sess));
+  await redisCmd(env, "SET", "sess:" + (chatId), JSON.stringify(sess));
   await redisCmd(env, "SADD", "all_users", String(chatId));
 }
 
 async function saveClaimLogs(env, chatId, logText) {
-  await redisCmd(env, "SET", `logs:${chatId}`, logText, "EX", 60 * 60 * 24 * 7);
+  await redisCmd(env, "SET", "logs:" + (chatId), logText, "EX", 60 * 60 * 24 * 7);
 }
 
 async function getClaimLogs(env, chatId) {
-  return (await redisCmd(env, "GET", `logs:${chatId}`)) || "";
+  return (await redisCmd(env, "GET", "logs:" + (chatId))) || "";
 }
 
 // ============================================================
@@ -110,7 +110,7 @@ function normalizeMsisdn(raw) {
 
 function formatPhoneDisplay(msisdn) {
   if (!msisdn) return "N/A";
-  return msisdn.startsWith("+") ? msisdn : `+${msisdn}`;
+  return msisdn.startsWith("+") ? msisdn : "+" + (msisdn);
 }
 
 async function apiRequest(method, url, { headers = {}, body = null } = {}) {
@@ -133,8 +133,8 @@ async function apiRequest(method, url, { headers = {}, body = null } = {}) {
   try { data = JSON.parse(text); } catch { data = { raw: text }; }
 
   if (!resp.ok) {
-    const msg = data?.message || data?.error?.description || `HTTP ${resp.status}`;
-    const err = new Error(`${msg} (HTTP ${resp.status})`);
+    const msg = data?.message || data?.error?.description || "HTTP " + (resp.status);
+    const err = new Error((msg) + " (HTTP " + (resp.status) + ")");
     err.status = resp.status;
     err.responseData = data;
     throw err;
@@ -143,7 +143,7 @@ async function apiRequest(method, url, { headers = {}, body = null } = {}) {
 }
 
 async function tgCall(botToken, method, payload) {
-  const resp = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
+  const resp = await fetch("https://api.telegram.org/bot" + (botToken) + "/" + (method), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -161,8 +161,8 @@ function t(lang, key, extra = {}) {
       ? "🔒 This bot can only be started using an official invite link."
       : "🔒 এই বটটি শুধুমাত্র ইনভাইটেশন লিংকের মাধ্যমে ব্যবহার করা যাবে।",
     welcome: isEn
-      ? `⚡️ <b>RYZE Coin Claim Bot</b> ⚡️\n${DIVIDER}\n👋 Welcome!\n\nAutomatically claim RYZE Coins every day without opening the Ryze app. Built by Muhammad Aslam Uddin.\n\n🚀 Choose an option below to get started:\n${DIVIDER}`
-      : `⚡️ <b>RYZE Coin Claim Bot</b> ⚡️\n${DIVIDER}\n👋 স্বাগতম!\n\nপ্রতিদিন Ryze অ্যাপ এ ঢুকা ছাড়াই অটোমেটিক Ryze Coin Claim করুন । বটটি তৈরি করেছেন মুহাম্মাদ আসলাম উদ্দীন ।\n\n🚀 আপনার যাত্রা শুরু করতে নিচের যেকোনো একটি অপশন বেছে নিন:\n${DIVIDER}`,
+      ? "⚡️ <b>RYZE Coin Claim Bot</b> ⚡️\n" + (DIVIDER) + "\n👋 Welcome!\n\nAutomatically claim RYZE Coins every day without opening the Ryze app. Built by Muhammad Aslam Uddin.\n\n🚀 Choose an option below to get started:\n" + (DIVIDER)
+      : "⚡️ <b>RYZE Coin Claim Bot</b> ⚡️\n" + (DIVIDER) + "\n👋 স্বাগতম!\n\nপ্রতিদিন Ryze অ্যাপ এ ঢুকা ছাড়াই অটোমেটিক Ryze Coin Claim করুন । বটটি তৈরি করেছেন মুহাম্মাদ আসলাম উদ্দীন ।\n\n🚀 আপনার যাত্রা শুরু করতে নিচের যেকোনো একটি অপশন বেছে নিন:\n" + (DIVIDER),
     btn_login: isEn ? "🔐 Login" : "🔐 লগইন করুন",
     btn_my_account: isEn ? "👤 My Account" : "👤 আমার একাউন্ট",
     btn_lang: isEn ? "🌐 বাংলা" : "🌐 English",
@@ -170,20 +170,20 @@ function t(lang, key, extra = {}) {
     btn_resend_otp: isEn ? "🔁 Resend OTP" : "🔁 আবার OTP পাঠান",
     btn_change_number: isEn ? "✏️ Change Number" : "✏️ নম্বর পরিবর্তন",
     login_step1: isEn
-      ? `📱 <b>Login Process (1/2)</b>\n${DIVIDER}\nType and send your 11-digit RYZE number.\n\n💡 Example: <code>019XXXXXXXX</code>\n${DIVIDER}`
-      : `📱 <b>লগইন প্রসেস (১/২)</b>\n${DIVIDER}\nআপনার ১১ ডিজিটের RYZE নম্বরটি টাইপ করে পাঠান।\n\n💡 উদাহরণ: <code>019XXXXXXXX</code>\n${DIVIDER}`,
+      ? "📱 <b>Login Process (1/2)</b>\n" + (DIVIDER) + "\nType and send your 11-digit RYZE number.\n\n💡 Example: <code>019XXXXXXXX</code>\n" + (DIVIDER)
+      : "📱 <b>লগইন প্রসেস (১/২)</b>\n" + (DIVIDER) + "\nআপনার ১১ ডিজিটের RYZE নম্বরটি টাইপ করে পাঠান।\n\n💡 উদাহরণ: <code>019XXXXXXXX</code>\n" + (DIVIDER),
     login_step2: isEn
-      ? `📩 <b>OTP Verification (2/2)</b>\n${DIVIDER}\n✅ A 6-digit OTP code has been sent to <code>${extra.phone || ""}</code>!\n\n🔢 Submit the code here:\n${DIVIDER}`
-      : `📩 <b>OTP Verification (২/২)</b>\n${DIVIDER}\n✅ আপনার <code>${extra.phone || ""}</code> নম্বরে ৬ ডিজিটের একটি OTP কোড পাঠানো হয়েছে!\n\n🔢 প্রদেয় কোডটি এখানে সাবমিট করুন:\n${DIVIDER}`,
+      ? "📩 <b>OTP Verification (2/2)</b>\n" + (DIVIDER) + "\n✅ A 6-digit OTP code has been sent to <code>" + (extra.phone || "") + "</code>!\n\n🔢 Submit the code here:\n" + (DIVIDER)
+      : "📩 <b>OTP Verification (২/২)</b>\n" + (DIVIDER) + "\n✅ আপনার <code>" + (extra.phone || "") + "</code> নম্বরে ৬ ডিজিটের একটি OTP কোড পাঠানো হয়েছে!\n\n🔢 প্রদেয় কোডটি এখানে সাবমিট করুন:\n" + (DIVIDER),
     otp_resent: isEn
-      ? `📩 <b>New OTP Sent!</b>\n${DIVIDER}\n✅ A fresh 6-digit OTP has been sent to <code>${extra.phone || ""}</code>.\n\n🔢 Enter the new code below:\n${DIVIDER}`
-      : `📩 <b>নতুন OTP পাঠানো হয়েছে!</b>\n${DIVIDER}\n✅ আপনার <code>${extra.phone || ""}</code> নম্বরে নতুন ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।\n\n🔢 নতুন কোডটি এখানে লিখুন:\n${DIVIDER}`,
+      ? "📩 <b>New OTP Sent!</b>\n" + (DIVIDER) + "\n✅ A fresh 6-digit OTP has been sent to <code>" + (extra.phone || "") + "</code>.\n\n🔢 Enter the new code below:\n" + (DIVIDER)
+      : "📩 <b>নতুন OTP পাঠানো হয়েছে!</b>\n" + (DIVIDER) + "\n✅ আপনার <code>" + (extra.phone || "") + "</code> নম্বরে নতুন ৬ ডিজিটের OTP কোড পাঠানো হয়েছে।\n\n🔢 নতুন কোডটি এখানে লিখুন:\n" + (DIVIDER),
     login_success: isEn
-      ? `🎉 <b>Congratulations!</b>\n${DIVIDER}\n✅ Your account has been added successfully!\n\n🚀 Now you can claim coins and configure Auto-Claimer.\n${DIVIDER}`
-      : `🎉 <b>অভিনন্দন!</b>\n${DIVIDER}\n✅ আপনার একাউন্ট সফলভাবে যুক্ত করা হয়েছে!\n\n🚀 এখন আপনি কয়েন ক্লেইম ও অটো-ক্লেইমার সেটআপ করতে পারবেন।\n${DIVIDER}`,
+      ? "🎉 <b>Congratulations!</b>\n" + (DIVIDER) + "\n✅ Your account has been added successfully!\n\n🚀 Now you can claim coins and configure Auto-Claimer.\n" + (DIVIDER)
+      : "🎉 <b>অভিনন্দন!</b>\n" + (DIVIDER) + "\n✅ আপনার একাউন্ট সফলভাবে যুক্ত করা হয়েছে!\n\n🚀 এখন আপনি কয়েন ক্লেইম ও অটো-ক্লেইমার সেটআপ করতে পারবেন।\n" + (DIVIDER),
     max_accounts: isEn
-      ? `⚠️ Maximum ${MAX_ACCOUNTS} accounts can be logged in at once. Remove an account first.`
-      : `⚠️ একইসাথে সর্বোচ্চ ${MAX_ACCOUNTS}টি একাউন্ট লগইন করা যাবে। নতুন একাউন্ট যোগ করতে আগের একটি একাউন্ট রিমুভ করুন।`,
+      ? "⚠️ Maximum " + (MAX_ACCOUNTS) + " accounts can be logged in at once. Remove an account first."
+      : "⚠️ একইসাথে সর্বোচ্চ " + (MAX_ACCOUNTS) + "টি একাউন্ট লগইন করা যাবে। নতুন একাউন্ট যোগ করতে আগের একটি একাউন্ট রিমুভ করুন।",
     invalid_phone: isEn
       ? "⚠️ Please enter a valid 11-digit number. Example: <code>019XXXXXXXX</code>"
       : "⚠️ সঠিক ১১ ডিজিটের নম্বর দিন। উদাহরণ: <code>019XXXXXXXX</code>",
@@ -206,8 +206,8 @@ function t(lang, key, extra = {}) {
     btn_refresh: isEn ? "🔄 Refresh" : "🔄 রিফ্রেশ",
     no_logs: isEn ? "📜 No API logs recorded yet. Run a claim first." : "📜 এখনো কোনো API লগ জমা হয়নি। আগে একবার ক্লেইম করুন।",
     about_text: isEn
-      ? `ℹ️ <b>About RYZE Coin Claim Bot</b>\n${DIVIDER}\n🤖\n\nCreated By Muhammad Aslam Uddin\n\nContact : @mauarari\n${DIVIDER}`
-      : `ℹ️ <b>RYZE Coin Claim Bot সম্পর্কে</b>\n${DIVIDER}\n🤖\n\nCreated By Muhammad Aslam Uddin\n\nContact : @mauarari\n${DIVIDER}`
+      ? "ℹ️ <b>About RYZE Coin Claim Bot</b>\n" + (DIVIDER) + "\n🤖\n\nCreated By Muhammad Aslam Uddin\n\nContact : @mauarari\n" + (DIVIDER)
+      : "ℹ️ <b>RYZE Coin Claim Bot সম্পর্কে</b>\n" + (DIVIDER) + "\n🤖\n\nCreated By Muhammad Aslam Uddin\n\nContact : @mauarari\n" + (DIVIDER)
   };
   return dict[key] || key;
 }
@@ -260,21 +260,21 @@ function formatDashboardText(sess, points) {
   const statusText = sess.auto_claim
     ? (isEn ? "🟢 Auto-Claim Status: Active (12:01 AM)" : "🟢 অটো ক্লেইম স্টেটাস: এক্টিভ (রাত ১২:০১)")
     : (isEn ? "🔴 Auto-Claim Status: Inactive" : "🔴 অটো ক্লেইম স্টেটাস: নিষ্ক্রিয় (Inactive)");
-  const countInfo = sess.accounts.length > 1 ? ` (${sess.active_index + 1}/${sess.accounts.length})` : "";
+  const countInfo = sess.accounts.length > 1 ? " (" + (sess.active_index + 1) + "/" + (sess.accounts.length) + ")" : "";
 
   if (isEn) {
     return (
-      `👤 <b>RYZE Account Dashboard${countInfo}</b>\n${DIVIDER}\n` +
-      `📱 Phone: <code>${formatPhoneDisplay(acc.msisdn)}</code>\n` +
-      `💰 Total Coin Balance: <code>${Number(points || 0).toLocaleString("en-US")}</code> 🪙\n` +
-      `${statusText}\n${DIVIDER}\n⚡️ Select an action from the menu below:`
+      "👤 <b>RYZE Account Dashboard" + (countInfo) + "</b>\n" + (DIVIDER) + "\n" +
+      "📱 Phone: <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>\n" +
+      "💰 Total Coin Balance: <code>" + (Number(points || 0).toLocaleString("en-US")) + "</code> 🪙\n" +
+      (statusText) + "\n" + (DIVIDER) + "\n⚡️ Select an action from the menu below:"
     );
   }
   return (
-    `👤 <b>RYZE একাউন্ট ড্যাশবোর্ড${countInfo}</b>\n${DIVIDER}\n` +
-    `📱 ফোন নম্বর: <code>${formatPhoneDisplay(acc.msisdn)}</code>\n` +
-    `💰 মোট কয়েন ব্যালেন্স: <code>${Number(points || 0).toLocaleString("en-US")}</code> 🪙\n` +
-    `${statusText}\n${DIVIDER}\n⚡️ নিচের মেনু থেকে আপনার প্রয়োজনীয় অ্যাকশন সিলেক্ট করুন:`
+    "👤 <b>RYZE একাউন্ট ড্যাশবোর্ড" + (countInfo) + "</b>\n" + (DIVIDER) + "\n" +
+    "📱 ফোন নম্বর: <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>\n" +
+    "💰 মোট কয়েন ব্যালেন্স: <code>" + (Number(points || 0).toLocaleString("en-US")) + "</code> 🪙\n" +
+    (statusText) + "\n" + (DIVIDER) + "\n⚡️ নিচের মেনু থেকে আপনার প্রয়োজনীয় অ্যাকশন সিলেক্ট করুন:"
   );
 }
 
@@ -282,11 +282,11 @@ function formatDashboardText(sess, points) {
 // RYZE & Gamize API Logic
 // ============================================================
 async function fetchAccountBalanceAndRules(acc) {
-  const authHeaders = { Authorization: `Bearer ${acc.access_token}` };
+  const authHeaders = { Authorization: "Bearer " + (acc.access_token) };
   const [loyaltyRes, tokenRes, checkinRes] = await Promise.all([
-    apiRequest("GET", `${RYZE_BASE}/api/v1/loyalty/profile`, { headers: authHeaders }),
-    apiRequest("GET", `${RYZE_BASE}/api/v1/tps/partner-tokens/onmobile-gamification`, { headers: authHeaders }),
-    apiRequest("GET", `${RYZE_BASE}/api/v1/campaigns/daily-checkin-gamification`, { headers: authHeaders })
+    apiRequest("GET", (RYZE_BASE) + "/api/v1/loyalty/profile", { headers: authHeaders }),
+    apiRequest("GET", (RYZE_BASE) + "/api/v1/tps/partner-tokens/onmobile-gamification", { headers: authHeaders }),
+    apiRequest("GET", (RYZE_BASE) + "/api/v1/campaigns/daily-checkin-gamification", { headers: authHeaders })
   ]);
 
   acc.gamize_token = tokenRes?.data?.token || acc.gamize_token || "";
@@ -301,14 +301,14 @@ async function fetchAccountBalanceAndRules(acc) {
 }
 
 async function claimSingleRule(gHeaders, ruleName, defaultType, defaultCoins, logs) {
-  const checkRes = await apiRequest("GET", `${GAMIZE_BASE}/GamificationUserService/reward/get/rule/data?ruleName=${encodeURIComponent(ruleName)}`, { headers: gHeaders });
+  const checkRes = await apiRequest("GET", (GAMIZE_BASE) + "/GamificationUserService/reward/get/rule/data?ruleName=" + (encodeURIComponent(ruleName)), { headers: gHeaders });
   const wCheck = checkRes?.widget || {};
   if (!wCheck.display || Number(wCheck.noOfSpinsLeft || 0) <= 0) {
-    logs.push(`• ${ruleName}: Skipped (display=${Boolean(wCheck.display)}, spinsLeft=${wCheck.noOfSpinsLeft ?? 0})`);
+    logs.push("• " + (ruleName) + ": Skipped (display=" + (Boolean(wCheck.display)) + ", spinsLeft=" + (wCheck.noOfSpinsLeft ?? 0) + ")");
     return 0;
   }
 
-  const rwRes = await apiRequest("GET", `${GAMIZE_BASE}/GamificationUserService/reward/get/rule/reward?ruleName=${encodeURIComponent(ruleName)}&lang=en`, { headers: gHeaders });
+  const rwRes = await apiRequest("GET", (GAMIZE_BASE) + "/GamificationUserService/reward/get/rule/reward?ruleName=" + (encodeURIComponent(ruleName)) + "&lang=en", { headers: gHeaders });
   const w = rwRes?.widget || {};
   const sw = w.spinWheel || w.slotMachine || {};
 
@@ -320,33 +320,33 @@ async function claimSingleRule(gHeaders, ruleName, defaultType, defaultCoins, lo
   const orgId = String(sw.orgId ?? 214);
   const activityType = Number(w.type ?? sw.type ?? defaultType);
 
-  const dispRes = await apiRequest("POST", `${GAMIZE_BASE}/GamificationUserService/usertransaction/activity/displayed`, {
+  const dispRes = await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/displayed", {
     headers: gHeaders, body: { templateId, ruleId, offerId, type: activityType }
   });
   const txnId = dispRes?.UserTransaction?.id || "";
 
-  await apiRequest("POST", `${GAMIZE_BASE}/GamificationUserService/usertransaction/activity/played`, {
+  await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/played", {
     headers: gHeaders, body: { templateId, ruleId, offerId, type: activityType, id: txnId }
   });
 
-  const wonRes = await apiRequest("POST", `${GAMIZE_BASE}/GamificationUserService/usertransaction/activity/rewardwon`, {
+  const wonRes = await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/rewardwon", {
     headers: gHeaders,
     body: { id: txnId, offerId, orgId, ruleId, templateId, type: activityType, text: "win", winStatus: true, rewardType, voucher: "", coins, points: 0 }
   });
 
-  logs.push(`• ${ruleName}: OK (+${coins}) | ${wonRes?.message || "Success"}`);
+  logs.push("• " + (ruleName) + ": OK (+" + (coins) + ") | " + (wonRes?.message || "Success"));
   return coins;
 }
 
 async function claimJackpotBurst(gHeaders, ruleName, defaultType, defaultCoins, burstCount = 5, logs = []) {
-  const checkRes = await apiRequest("GET", `${GAMIZE_BASE}/GamificationUserService/reward/get/rule/data?ruleName=${encodeURIComponent(ruleName)}`, { headers: gHeaders });
+  const checkRes = await apiRequest("GET", (GAMIZE_BASE) + "/GamificationUserService/reward/get/rule/data?ruleName=" + (encodeURIComponent(ruleName)), { headers: gHeaders });
   const wCheck = checkRes?.widget || {};
   if (!wCheck.display || Number(wCheck.noOfSpinsLeft || 0) <= 0) {
-    logs.push(`• ${ruleName}: Skipped (display=${Boolean(wCheck.display)}, spinsLeft=${wCheck.noOfSpinsLeft ?? 0})`);
+    logs.push("• " + (ruleName) + ": Skipped (display=" + (Boolean(wCheck.display)) + ", spinsLeft=" + (wCheck.noOfSpinsLeft ?? 0) + ")");
     return 0;
   }
 
-  const rwRes = await apiRequest("GET", `${GAMIZE_BASE}/GamificationUserService/reward/get/rule/reward?ruleName=${encodeURIComponent(ruleName)}&lang=en`, { headers: gHeaders });
+  const rwRes = await apiRequest("GET", (GAMIZE_BASE) + "/GamificationUserService/reward/get/rule/reward?ruleName=" + (encodeURIComponent(ruleName)) + "&lang=en", { headers: gHeaders });
   const w = rwRes?.widget || {};
   const sw = w.spinWheel || w.slotMachine || {};
 
@@ -359,16 +359,16 @@ async function claimJackpotBurst(gHeaders, ruleName, defaultType, defaultCoins, 
   const activityType = Number(w.type ?? sw.type ?? defaultType);
 
   const runOne = async (idx) => {
-    const dispRes = await apiRequest("POST", `${GAMIZE_BASE}/GamificationUserService/usertransaction/activity/displayed`, {
+    const dispRes = await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/displayed", {
       headers: gHeaders, body: { templateId, ruleId, offerId, type: activityType }
     });
     const txnId = dispRes?.UserTransaction?.id || "";
 
-    await apiRequest("POST", `${GAMIZE_BASE}/GamificationUserService/usertransaction/activity/played`, {
+    await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/played", {
       headers: gHeaders, body: { templateId, ruleId, offerId, type: activityType, id: txnId }
     });
 
-    const wonRes = await apiRequest("POST", `${GAMIZE_BASE}/GamificationUserService/usertransaction/activity/rewardwon`, {
+    const wonRes = await apiRequest("POST", (GAMIZE_BASE) + "/GamificationUserService/usertransaction/activity/rewardwon", {
       headers: gHeaders,
       body: { id: txnId, offerId, orgId, ruleId, templateId, type: activityType, text: "win", winStatus: true, rewardType, voucher: "", coins, points: 0 }
     });
@@ -380,9 +380,9 @@ async function claimJackpotBurst(gHeaders, ruleName, defaultType, defaultCoins, 
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
       wonTotal += r.value.coins;
-      logs.push(`• ${ruleName} #${i + 1}: OK (+${r.value.coins}) | ${r.value.wonRes?.message || "Success"}`);
+      logs.push("• " + (ruleName) + " #" + (i + 1) + ": OK (+" + (r.value.coins) + ") | " + (r.value.wonRes?.message || "Success"));
     } else {
-      logs.push(`• ${ruleName} #${i + 1}: ERR | ${r.reason?.message || "Failed"}`);
+      logs.push("• " + (ruleName) + " #" + (i + 1) + ": ERR | " + (r.reason?.message || "Failed"));
     }
   });
   return wonTotal;
@@ -401,11 +401,11 @@ async function claimAllForAccount(acc) {
   let totalAdded = 0;
   // 1) ALWAYS Slot150K FIRST
   try { totalAdded += await claimSingleRule(gHeaders, acc.slot_rule || "Slot150K", 2, 150000, logs); }
-  catch (err) { logs.push(`• Slot150K ERR: ${err.message}`); }
+  catch (err) { logs.push("• Slot150K ERR: " + (err.message)); }
 
   // 2) THEN Jackpot15K SECOND (5x parallel burst)
   try { totalAdded += await claimJackpotBurst(gHeaders, acc.checkin_rule || "Jackpot15K", 5, 15000, 5, logs); }
-  catch (err) { logs.push(`• Jackpot15K ERR: ${err.message}`); }
+  catch (err) { logs.push("• Jackpot15K ERR: " + (err.message)); }
 
   const updatedBalance = await fetchAccountBalanceAndRules(acc);
   return { totalAdded, updatedBalance, logs };
@@ -440,10 +440,10 @@ async function sendAccountList(botToken, chatId, sess, messageId = null) {
     return;
   }
 
-  const lines = sess.accounts.map((acc, idx) => `${idx + 1}. <code>${formatPhoneDisplay(acc.msisdn)}</code>${idx === sess.active_index ? " ✅" : ""}`).join("\n");
+  const lines = sess.accounts.map((acc, idx) => (idx + 1) + ". <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>" + (idx === sess.active_index ? " ✅" : "")).join("\n");
   const rows = sess.accounts.map((acc, idx) => ([
-    { text: `${idx === sess.active_index ? "✅ " : "📱 "}${formatPhoneDisplay(acc.msisdn)}`, callback_data: `switch_acc:${idx}` },
-    { text: isEn ? "🗑 Remove" : "🗑 রিমুভ", callback_data: `del_acc:${idx}` }
+    { text: (idx === sess.active_index ? "✅ " : "📱 ") + (formatPhoneDisplay(acc.msisdn)), callback_data: "switch_acc:" + (idx) },
+    { text: isEn ? "🗑 Remove" : "🗑 রিমুভ", callback_data: "del_acc:" + (idx) }
   ]));
 
   if (sess.accounts.length > 1) rows.push([{ text: isEn ? "🎁 Claim All Accounts" : "🎁 সব একাউন্টে ক্লেইম করুন", callback_data: "claim_all_accounts" }]);
@@ -451,8 +451,8 @@ async function sendAccountList(botToken, chatId, sess, messageId = null) {
   rows.push([{ text: t(sess.lang, "btn_dashboard"), callback_data: "go_account" }]);
 
   const text = isEn
-    ? `📂 <b>Linked Accounts (${sess.accounts.length}/${MAX_ACCOUNTS})</b>\n${DIVIDER}\n${lines}\n${DIVIDER}\nTap an account to switch:`
-    : `📂 <b>যুক্ত একাউন্ট সমূহ (${sess.accounts.length}/${MAX_ACCOUNTS})</b>\n${DIVIDER}\n${lines}\n${DIVIDER}\nসুইচ করতে নম্বরের উপর ক্লিক করুন:`;
+    ? "📂 <b>Linked Accounts (" + (sess.accounts.length) + "/" + (MAX_ACCOUNTS) + ")</b>\n" + (DIVIDER) + "\n" + (lines) + "\n" + (DIVIDER) + "\nTap an account to switch:"
+    : "📂 <b>যুক্ত একাউন্ট সমূহ (" + (sess.accounts.length) + "/" + (MAX_ACCOUNTS) + ")</b>\n" + (DIVIDER) + "\n" + (lines) + "\n" + (DIVIDER) + "\nসুইচ করতে নম্বরের উপর ক্লিক করুন:";
 
   const p = { chat_id: chatId, parse_mode: "HTML", text, reply_markup: { inline_keyboard: rows } };
   if (messageId) await tgCall(botToken, "editMessageText", { ...p, message_id: messageId });
@@ -461,7 +461,7 @@ async function sendAccountList(botToken, chatId, sess, messageId = null) {
 
 async function sendLogsScreen(env, botToken, chatId, sess, messageId = null) {
   const rawLogs = await getClaimLogs(env, chatId);
-  const text = rawLogs ? `📜 <b>API Response Logs</b>\n${DIVIDER}\n<pre>${escapeHtml(rawLogs.slice(0, 3600))}</pre>` : t(sess.lang, "no_logs");
+  const text = rawLogs ? "📜 <b>API Response Logs</b>\n" + (DIVIDER) + "\n<pre>" + (escapeHtml(rawLogs.slice(0, 3600))) + "</pre>" : t(sess.lang, "no_logs");
   const markup = { inline_keyboard: [[{ text: t(sess.lang, "btn_dashboard"), callback_data: "go_account" }]] };
   if (messageId) await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: messageId, parse_mode: "HTML", text, reply_markup: markup });
   else await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text, reply_markup: markup });
@@ -471,12 +471,12 @@ function buildClaimResultText(lang, totalAdded, updatedBalance) {
   const isEn = lang === "en";
   if (totalAdded > 0) {
     return isEn
-      ? `🎉 <b>Claim Successful!</b>\n${DIVIDER}\n➕ Added: <code>+${totalAdded.toLocaleString("en-US")}</code> Coins 🪙\n💰 Current Balance: <code>${updatedBalance.toLocaleString("en-US")}</code> Coins\n\n⏳ Next Claim: Try again tomorrow.\n${DIVIDER}`
-      : `🎉 <b>ক্লেইম সফল হয়েছে!</b>\n${DIVIDER}\n➕ নতুন যুক্ত হয়েছে: <code>+${totalAdded.toLocaleString("en-US")}</code> কয়েন 🪙\n💰 বর্তমান মোট ব্যালেন্স: <code>${updatedBalance.toLocaleString("en-US")}</code> কয়েন\n\n⏳ পরবর্তী ক্লেইম: আগামীকাল চেষ্টা করুন।\n${DIVIDER}`;
+      ? "🎉 <b>Claim Successful!</b>\n" + (DIVIDER) + "\n➕ Added: <code>+" + (totalAdded.toLocaleString("en-US")) + "</code> Coins 🪙\n💰 Current Balance: <code>" + (updatedBalance.toLocaleString("en-US")) + "</code> Coins\n\n⏳ Next Claim: Try again tomorrow.\n" + (DIVIDER)
+      : "🎉 <b>ক্লেইম সফল হয়েছে!</b>\n" + (DIVIDER) + "\n➕ নতুন যুক্ত হয়েছে: <code>+" + (totalAdded.toLocaleString("en-US")) + "</code> কয়েন 🪙\n💰 বর্তমান মোট ব্যালেন্স: <code>" + (updatedBalance.toLocaleString("en-US")) + "</code> কয়েন\n\n⏳ পরবর্তী ক্লেইম: আগামীকাল চেষ্টা করুন।\n" + (DIVIDER);
   }
   return isEn
-    ? `ℹ️ <b>Already Claimed Today</b>\n${DIVIDER}\n💰 Current Balance: <code>${updatedBalance.toLocaleString("en-US")}</code> Coins 🪙\n\n⏳ Next Claim: Try again tomorrow.\n${DIVIDER}`
-    : `ℹ️ <b>আজকের কয়েন ইতিমধ্যেই ক্লেইম করা হয়েছে!</b>\n${DIVIDER}\n💰 বর্তমান মোট ব্যালেন্স: <code>${updatedBalance.toLocaleString("en-US")}</code> কয়েন 🪙\n\n⏳ পরবর্তী ক্লেইম: আগামীকাল চেষ্টা করুন।\n${DIVIDER}`;
+    ? "ℹ️ <b>Already Claimed Today</b>\n" + (DIVIDER) + "\n💰 Current Balance: <code>" + (updatedBalance.toLocaleString("en-US")) + "</code> Coins 🪙\n\n⏳ Next Claim: Try again tomorrow.\n" + (DIVIDER)
+    : "ℹ️ <b>আজকের কয়েন ইতিমধ্যেই ক্লেইম করা হয়েছে!</b>\n" + (DIVIDER) + "\n💰 বর্তমান মোট ব্যালেন্স: <code>" + (updatedBalance.toLocaleString("en-US")) + "</code> কয়েন 🪙\n\n⏳ পরবর্তী ক্লেইম: আগামীকাল চেষ্টা করুন।\n" + (DIVIDER);
 }
 
 async function handleUpdate(env, update) {
@@ -550,14 +550,14 @@ async function handleUpdate(env, update) {
       }
       const devId = sess.pending_device_id || crypto.randomUUID();
       try {
-        const res = await apiRequest("POST", `${RYZE_BASE}/api/v1/auth/send-otp`, { headers: { "X-Device-Id": devId }, body: { country_code: "88", msisdn: sess.pending_phone } });
+        const res = await apiRequest("POST", (RYZE_BASE) + "/api/v1/auth/send-otp", { headers: { "X-Device-Id": devId }, body: { country_code: "88", msisdn: sess.pending_phone } });
         sess.pending_device_id = devId;
         sess.pending_otp_token = res?.data?.otp_token || "";
         sess.step = "await_otp";
         await saveSession(env, chatId, sess);
         await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: t(sess.lang, "otp_resent", { phone: formatPhoneDisplay(sess.pending_phone) }), reply_markup: otpKeyboard(sess.lang) });
       } catch (err) {
-        await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: `❌ <code>${err.message}</code>`, reply_markup: otpKeyboard(sess.lang) });
+        await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: "❌ <code>" + (err.message) + "</code>", reply_markup: otpKeyboard(sess.lang) });
       }
     } else if (call.data === "go_account") {
       sess.step = null;
@@ -568,7 +568,7 @@ async function handleUpdate(env, update) {
         const is401 = err.status === 401;
         await tgCall(botToken, "sendMessage", {
           chat_id: chatId, parse_mode: "HTML",
-          text: is401 ? t(sess.lang, "session_expired") : `❌ <code>${err.message}</code>`,
+          text: is401 ? t(sess.lang, "session_expired") : "❌ <code>" + (err.message) + "</code>",
           reply_markup: is401 ? { inline_keyboard: [[{ text: t(sess.lang, "btn_login"), callback_data: "go_login" }]] } : undefined
         });
       }
@@ -609,30 +609,30 @@ async function handleUpdate(env, update) {
       try {
         const { totalAdded, updatedBalance, logs } = await claimAllForAccount(acc);
         await saveSession(env, chatId, sess);
-        await saveClaimLogs(env, chatId, `[Manual Claim | ${getBstTimestamp()}]\nAccount: ${formatPhoneDisplay(acc.msisdn)}\n${logs.join("\n")}\nTotal: +${totalAdded} | Balance: ${updatedBalance}`);
+        await saveClaimLogs(env, chatId, "[Manual Claim | " + (getBstTimestamp()) + "]\nAccount: " + (formatPhoneDisplay(acc.msisdn)) + "\n" + (logs.join("\n")) + "\nTotal: +" + (totalAdded) + " | Balance: " + (updatedBalance));
         await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: buildClaimResultText(sess.lang, totalAdded, updatedBalance), reply_markup: claimResultKeyboard(sess.lang) });
       } catch (err) {
-        await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: `❌ <code>${err.message}</code>`, reply_markup: claimResultKeyboard(sess.lang) });
+        await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: "❌ <code>" + (err.message) + "</code>", reply_markup: claimResultKeyboard(sess.lang) });
       }
     } else if (call.data === "claim_all_accounts") {
       sess.step = null;
       await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: sess.lang === "en" ? "⏳ Claiming coins for all linked accounts..." : "⏳ সব একাউন্টে কয়েন ক্লেইম করা হচ্ছে..." });
       const lines = [];
-      const allLogs = [`[Claim All | ${getBstTimestamp()}]`];
+      const allLogs = ["[Claim All | " + (getBstTimestamp()) + "]"];
       for (const acc of sess.accounts) {
         try {
           const { totalAdded, updatedBalance, logs } = await claimAllForAccount(acc);
-          lines.push(`📱 <code>${formatPhoneDisplay(acc.msisdn)}</code>: <code>+${totalAdded.toLocaleString("en-US")}</code> 🪙 (মোট: <code>${updatedBalance.toLocaleString("en-US")}</code>)`);
-          allLogs.push(`\nAccount: ${formatPhoneDisplay(acc.msisdn)}\n${logs.join("\n")}`);
+          lines.push("📱 <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>: <code>+" + (totalAdded.toLocaleString("en-US")) + "</code> 🪙 (মোট: <code>" + (updatedBalance.toLocaleString("en-US")) + "</code>)");
+          allLogs.push("\nAccount: " + (formatPhoneDisplay(acc.msisdn)) + "\n" + (logs.join("\n")));
         } catch (err) {
-          lines.push(`📱 <code>${formatPhoneDisplay(acc.msisdn)}</code>: ❌ ${err.message}`);
-          allLogs.push(`\nAccount: ${formatPhoneDisplay(acc.msisdn)} ERR: ${err.message}`);
+          lines.push("📱 <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>: ❌ " + (err.message));
+          allLogs.push("\nAccount: " + (formatPhoneDisplay(acc.msisdn)) + " ERR: " + (err.message));
         }
       }
       await saveSession(env, chatId, sess);
       await saveClaimLogs(env, chatId, allLogs.join("\n"));
       const header = sess.lang === "en" ? "🎉 <b>All Accounts Claim Summary</b>" : "🎉 <b>সব একাউন্টের ক্লেইম রিপোর্ট</b>";
-      await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: `${header}\n${DIVIDER}\n${lines.join("\n")}\n${DIVIDER}`, reply_markup: claimResultKeyboard(sess.lang) });
+      await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: (header) + "\n" + (DIVIDER) + "\n" + (lines.join("\n")) + "\n" + (DIVIDER), reply_markup: claimResultKeyboard(sess.lang) });
     }
     return;
   }
@@ -680,7 +680,7 @@ async function handleUpdate(env, update) {
     sess.step = null;
     await saveSession(env, chatId, sess);
     try { await sendDashboard(botToken, chatId, sess); await saveSession(env, chatId, sess); }
-    catch (err) { await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: `❌ <code>${err.message}</code>` }); }
+    catch (err) { await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: "❌ <code>" + (err.message) + "</code>" }); }
     return;
   }
 
@@ -709,10 +709,10 @@ async function handleUpdate(env, update) {
     try {
       const { totalAdded, updatedBalance, logs } = await claimAllForAccount(acc);
       await saveSession(env, chatId, sess);
-      await saveClaimLogs(env, chatId, `[Manual /claim | ${getBstTimestamp()}]\nAccount: ${formatPhoneDisplay(acc.msisdn)}\n${logs.join("\n")}\nTotal: +${totalAdded} | Balance: ${updatedBalance}`);
+      await saveClaimLogs(env, chatId, "[Manual /claim | " + (getBstTimestamp()) + "]\nAccount: " + (formatPhoneDisplay(acc.msisdn)) + "\n" + (logs.join("\n")) + "\nTotal: +" + (totalAdded) + " | Balance: " + (updatedBalance));
       await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: buildClaimResultText(sess.lang, totalAdded, updatedBalance), reply_markup: claimResultKeyboard(sess.lang) });
     } catch (err) {
-      await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: `❌ <code>${err.message}</code>`, reply_markup: claimResultKeyboard(sess.lang) });
+      await tgCall(botToken, "editMessageText", { chat_id: chatId, message_id: msgId, parse_mode: "HTML", text: "❌ <code>" + (err.message) + "</code>", reply_markup: claimResultKeyboard(sess.lang) });
     }
     return;
   }
@@ -725,7 +725,7 @@ async function handleUpdate(env, update) {
     }
     const devId = crypto.randomUUID();
     try {
-      const res = await apiRequest("POST", `${RYZE_BASE}/api/v1/auth/send-otp`, { headers: { "X-Device-Id": devId }, body: { country_code: "88", msisdn } });
+      const res = await apiRequest("POST", (RYZE_BASE) + "/api/v1/auth/send-otp", { headers: { "X-Device-Id": devId }, body: { country_code: "88", msisdn } });
       sess.pending_phone = msisdn;
       sess.pending_device_id = devId;
       sess.pending_otp_token = res?.data?.otp_token || "";
@@ -733,7 +733,7 @@ async function handleUpdate(env, update) {
       await saveSession(env, chatId, sess);
       await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: t(sess.lang, "login_step2", { phone: formatPhoneDisplay(msisdn) }), reply_markup: otpKeyboard(sess.lang) });
     } catch (err) {
-      await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: `❌ <code>${err.message}</code>`, reply_markup: { inline_keyboard: [[{ text: t(sess.lang, "btn_cancel"), callback_data: "cancel_step" }]] } });
+      await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: "❌ <code>" + (err.message) + "</code>", reply_markup: { inline_keyboard: [[{ text: t(sess.lang, "btn_cancel"), callback_data: "cancel_step" }]] } });
     }
   } else if (sess.step === "await_otp") {
     if (text.length < 4) {
@@ -741,7 +741,7 @@ async function handleUpdate(env, update) {
       return;
     }
     try {
-      const res = await apiRequest("POST", `${RYZE_BASE}/api/v1/auth/otp-login`, { headers: { "X-Device-Id": sess.pending_device_id }, body: { country_code: "88", msisdn: sess.pending_phone, otp: text, otp_token: sess.pending_otp_token } });
+      const res = await apiRequest("POST", (RYZE_BASE) + "/api/v1/auth/otp-login", { headers: { "X-Device-Id": sess.pending_device_id }, body: { country_code: "88", msisdn: sess.pending_phone, otp: text, otp_token: sess.pending_otp_token } });
       const token = res?.data?.access_token || "";
       if (!token) throw new Error("access_token পাওয়া যায়নি");
 
@@ -756,7 +756,7 @@ async function handleUpdate(env, update) {
       await saveSession(env, chatId, sess);
       await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: t(sess.lang, "login_success"), reply_markup: { inline_keyboard: [[{ text: t(sess.lang, "btn_my_account"), callback_data: "go_account" }]] } });
     } catch (err) {
-      await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: `❌ <code>${err.message}</code>`, reply_markup: otpKeyboard(sess.lang) });
+      await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: "❌ <code>" + (err.message) + "</code>", reply_markup: otpKeyboard(sess.lang) });
     }
   } else {
     await tgCall(botToken, "sendMessage", { chat_id: chatId, parse_mode: "HTML", text: t(sess.lang, "welcome"), reply_markup: welcomeKeyboard(sess) });
@@ -773,16 +773,16 @@ async function runAutoClaimAll(env) {
     if (!sess.authorized || !sess.auto_claim || !sess.accounts.length) continue;
 
     const reportLines = [];
-    const allLogs = [`[Auto-Claim | ${getBstTimestamp()}]`];
+    const allLogs = ["[Auto-Claim | " + (getBstTimestamp()) + "]"];
 
     for (const acc of sess.accounts) {
       try {
         const { totalAdded, updatedBalance, logs } = await claimAllForAccount(acc);
-        reportLines.push(`📱 <code>${formatPhoneDisplay(acc.msisdn)}</code>: <code>+${totalAdded.toLocaleString("en-US")}</code> 🪙 (${sess.lang === "en" ? "Total" : "মোট"}: <code>${updatedBalance.toLocaleString("en-US")}</code>)`);
-        allLogs.push(`\nAccount: ${formatPhoneDisplay(acc.msisdn)}\n${logs.join("\n")}`);
+        reportLines.push("📱 <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>: <code>+" + (totalAdded.toLocaleString("en-US")) + "</code> 🪙 (" + (sess.lang === "en" ? "Total" : "মোট") + ": <code>" + (updatedBalance.toLocaleString("en-US")) + "</code>)");
+        allLogs.push("\nAccount: " + (formatPhoneDisplay(acc.msisdn)) + "\n" + (logs.join("\n")));
       } catch (err) {
-        reportLines.push(`📱 <code>${formatPhoneDisplay(acc.msisdn)}</code>: ❌ ${err.message}`);
-        allLogs.push(`\nAccount: ${formatPhoneDisplay(acc.msisdn)} ERR: ${err.message}`);
+        reportLines.push("📱 <code>" + (formatPhoneDisplay(acc.msisdn)) + "</code>: ❌ " + (err.message));
+        allLogs.push("\nAccount: " + (formatPhoneDisplay(acc.msisdn)) + " ERR: " + (err.message));
       }
     }
 
@@ -792,7 +792,7 @@ async function runAutoClaimAll(env) {
     const title = sess.lang === "en" ? "🤖 <b>Auto-Claim Report (12:01 AM)</b>" : "🤖 <b>অটো-ক্লেইম রিপোর্ট (১২:০১ AM)</b>";
     await tgCall(env.BOT_TOKEN, "sendMessage", {
       chat_id: chatId, parse_mode: "HTML",
-      text: `${title}\n${DIVIDER}\n${reportLines.join("\n")}\n${DIVIDER}`,
+      text: (title) + "\n" + (DIVIDER) + "\n" + (reportLines.join("\n")) + "\n" + (DIVIDER),
       reply_markup: { inline_keyboard: [[{ text: t(sess.lang, "btn_logs"), callback_data: "view_logs" }]] }
     });
   }
@@ -809,7 +809,7 @@ module.exports = async (req, res) => {
   const action = req.query?.action || "";
   const host = req.headers["x-forwarded-host"] || req.headers.host;
   const proto = req.headers["x-forwarded-proto"] || "https";
-  const baseUrl = `${proto}://${host}/api/bot`;
+  const baseUrl = (proto) + "://" + (host) + "/api/bot";
 
   if (req.method === "GET" && action === "setup") {
     const inviteCode = env.INVITE_CODE || "RYZE2026";
@@ -830,8 +830,8 @@ module.exports = async (req, res) => {
     const username = meRes?.result?.username || "YOUR_BOT";
     return res.status(200).json({
       webhookUrl: baseUrl,
-      inviteLink: `https://t.me/${username}?start=${inviteCode}`,
-      cronUrl: `${baseUrl}?action=cron&key=${env.CRON_SECRET || "RYZE_CRON"}`,
+      inviteLink: "https://t.me/" + (username) + "?start=" + (inviteCode),
+      cronUrl: (baseUrl) + "?action=cron&key=" + (env.CRON_SECRET || "RYZE_CRON"),
       whRes,
       cmdRes
     });
